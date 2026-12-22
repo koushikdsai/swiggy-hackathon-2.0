@@ -1,12 +1,14 @@
 # Campus Meal Pass
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-koushikdsai.github.io-FC8019?style=for-the-badge)](https://koushikdsai.github.io/swiggy-hackathon-2.0/)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/koushikdsai/swiggy-hackathon-2.0)
 
-- **Launch the full website privately in GitHub (recommended):** Click **[Open in GitHub Codespaces](https://codespaces.new/koushikdsai/swiggy-hackathon-2.0)** → GitHub auto-installs Python 3.13 + Node 22 via [`.devcontainer/`](./.devcontainer/devcontainer.json) and opens the live React + FastAPI app on a **private** forwarded port (`:5173`).
+- **Open the live website (GitHub Pages):** **[https://koushikdsai.github.io/swiggy-hackathon-2.0/](https://koushikdsai.github.io/swiggy-hackathon-2.0/)** *(interactive static demo with all 4 roles, food photos, integer-paise pricing, skip credits, digital QR pass, live forecast sync, delivery handover, admin metrics, and 8-step Swiggy MCP simulation).*
+- **Open the full-stack app (FastAPI + React) in GitHub:** Click **[Open in GitHub Codespaces](https://codespaces.new/koushikdsai/swiggy-hackathon-2.0)** — uses [`.devcontainer/`](./.devcontainer/devcontainer.json) to start both `:8000` and `:5173`.
 - **One-click Windows local launch:** Double-click [`start-local.bat`](./start-local.bat) and visit `http://127.0.0.1:5173/`.
-- **Manual GitHub Pages deploy *(only after Swiggy approval)*:** Open **[Actions → Deploy Static Demo](https://github.com/koushikdsai/swiggy-hackathon-2.0/actions/workflows/pages.yml)** → click **Run workflow**. *(Target URL once enabled publicly: `https://koushikdsai.github.io/swiggy-hackathon-2.0/` — currently disabled so this repo stays private.)*
+- **Re-deploy GitHub Pages after changes:** Open **[Actions → Deploy Static Demo](https://github.com/koushikdsai/swiggy-hackathon-2.0/actions/workflows/pages.yml)** → click **Run workflow**.
 
-> **Concept Disclaimer:** This is a hackathon concept prototype for **Swiggy Food for Thought 2.0** (*"What should Swiggy build next for India's college students?"*). It is **not** an official Swiggy product. All prices, menus, payments, bank fields, OTPs, and ~140 subscriber figures are sample demo data. **Keep this repository private and do not deploy it publicly without Swiggy's approval.**
+> **Concept Disclaimer:** This is a hackathon concept prototype for **Swiggy Food for Thought 2.0** (*"What should Swiggy build next for India's college students?"*). It is **not** an official Swiggy product. All prices, menus, payments, bank fields, OTPs, and ~140 subscriber figures are sample demo data.
 
 Campus Meal Pass sits between a rigid hostel mess and costly daily food ordering: students get flexible subscriptions (confirm, skip before **9:00 PM IST**, pause with automatic end-date extension, credits equal to exact paid price), verified cloud kitchens get live next-day demand forecasting with `ceil(count × 1.05)` prep suggestions, and Swiggy batches drops to campus points.
 
