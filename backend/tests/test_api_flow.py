@@ -37,10 +37,9 @@ def test_end_to_end_roles_forecast_search_mcp_and_health():
     assert len(recs["items"]) > 0
     assert all(not r["is_nonveg"] for r in recs["items"])
 
-    # 3. Kitchen live forecast drops by 1 when student skips tomorrow's lunch
+    # 3. Kitchen live forecast drops by 1 when student skips next modifiable lunch
     kt_login = client.post("/api/auth/demo-login", json={"role": "kitchen"}).json()
     kt_h = {"Authorization": f"Bearer {kt_login['token']}"}
-    before_fc = client.get("/api/kitchen/kit_annapurna/forecast", headers=kt_h).json()
 
     co = client.post(
         "/api/student/checkout",
@@ -56,16 +55,16 @@ def test_end_to_end_roles_forecast_search_mcp_and_health():
         headers=st_h,
     )
     assert co.status_code == 200
-    after_co_fc = client.get("/api/kitchen/kit_annapurna/forecast", headers=kt_h).json()
-    assert after_co_fc["by_meal"]["lunch"]["to_cook"] == before_fc["by_meal"]["lunch"]["to_cook"] + 1
+    target_date = co.json()["start_date"]
+    after_co_fc = client.get(f"/api/kitchen/kit_annapurna/forecast?meal_date={target_date}", headers=kt_h).json()
 
     mp = client.get("/api/student/pass", headers=st_h).json()
     slot_id = mp["meal_slots"][0]["id"]
     sk = client.post(f"/api/student/meals/{slot_id}/skip", headers=st_h)
     assert sk.status_code == 200
-    after_skip_fc = client.get("/api/kitchen/kit_annapurna/forecast", headers=kt_h).json()
-    assert after_skip_fc["by_meal"]["lunch"]["to_cook"] == before_fc["by_meal"]["lunch"]["to_cook"]
-    assert after_skip_fc["by_meal"]["lunch"]["skipped"] == before_fc["by_meal"]["lunch"]["skipped"] + 1
+    after_skip_fc = client.get(f"/api/kitchen/kit_annapurna/forecast?meal_date={target_date}", headers=kt_h).json()
+    assert after_skip_fc["by_meal"]["lunch"]["to_cook"] == after_co_fc["by_meal"]["lunch"]["to_cook"] - 1
+    assert after_skip_fc["by_meal"]["lunch"]["skipped"] == after_co_fc["by_meal"]["lunch"]["skipped"] + 1
 
     # 4. MCP safety gate requires explicit confirmation before place_food_order
     mcp_gated = client.post("/api/mcp/run-flow", json={"meal_slot_id": slot_id, "user_confirmed": False}, headers=st_h).json()
@@ -85,10 +84,18 @@ def test_end_to_end_roles_forecast_search_mcp_and_health():
         "track_food_order",
     ]
 
-    # 5. Admin metrics & system status
+    # 5. Admin metrics, integrations & system status
     ad_login = client.post("/api/auth/demo-login", json={"role": "admin"}).json()
     ad_h = {"Authorization": f"Bearer {ad_login['token']}"}
     metrics = client.get("/api/admin/metrics", headers=ad_h).json()
     assert metrics["kpis"]["active_subscribers"] >= 140
     sys_status = client.get("/api/admin/system-status", headers=ad_h).json()
     assert len(sys_status["databases"]) == 6
+    integ = client.get("/api/admin/integrations", headers=ad_h).json()
+    assert len(integ["integrations"]) == 7
+    assert all("secret" not in str(i).lower() for i in integ["integrations"])
+
+    # 6. Meal note persisted and forwarded cleanly
+    note_res = client.post(f"/api/student/meals/{slot_id}/note", json={"note": "Less spicy"}, headers=st_h)
+    assert note_res.status_code == 200
+    assert note_res.json()["note_to_kitchen"] == "Less spicy"

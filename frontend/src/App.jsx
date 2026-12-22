@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, RotateCcw } from 'lucide-react';
+import { Bike, ChefHat, GraduationCap, LogOut, RotateCcw, Shield } from 'lucide-react';
 import Badge from './components/Badge';
 import Button from './components/Button';
 import FallbackBanner from './components/FallbackBanner';
@@ -181,9 +181,33 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-stone-200 bg-white py-3 text-center text-[11px] text-slate-500">
+      <footer className="border-t border-stone-200 bg-white py-3 pb-20 text-center text-[11px] text-slate-500 md:pb-3">
         Concept prototype for Swiggy Food for Thought 2.0 — <strong>not an official Swiggy product</strong>. All prices, menus, payments, bank fields, and kitchen counts are sample demo data.
       </footer>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {user && (
+        <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-stone-200 bg-white/95 py-1.5 backdrop-blur md:hidden" aria-label="Role switcher">
+          {[
+            { id: 'student', label: 'Student', icon: GraduationCap },
+            { id: 'kitchen', label: 'Kitchen', icon: ChefHat },
+            { id: 'delivery', label: 'Delivery', icon: Bike },
+            { id: 'admin', label: 'Admin', icon: Shield }
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => switchRole(id)}
+              className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                user.role === id ? 'text-brand-dark' : 'text-slate-500'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { CalendarDays, Pause, Play, Star } from 'lucide-react';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Card from '../components/Card';
-import HandoverCode from '../components/HandoverCode';
+import DigitalPassCard from '../components/DigitalPassCard';
 import McpActivityPanel from '../components/McpActivityPanel';
 import { apiRequest } from '../lib/api';
 import { formatPaise, shortDate } from '../lib/format';
@@ -75,6 +75,19 @@ export default function MyMealPass({ onBrowseKitchens }) {
     }
   };
 
+  const saveNote = async (slotId, noteText) => {
+    try {
+      await apiRequest(`/student/meals/${slotId}/note`, {
+        method: 'POST',
+        body: JSON.stringify({ note: noteText })
+      });
+      setMsg(noteText ? `Saved kitchen note: "${noteText}" (forwarded to MCP flow).` : 'Cleared kitchen note.');
+      await load();
+    } catch (e) {
+      setMsg(e.message);
+    }
+  };
+
   if (!data) return <p className="py-6 text-center text-sm text-slate-500">Loading pass...</p>;
 
   if (!data.subscription) {
@@ -89,8 +102,13 @@ export default function MyMealPass({ onBrowseKitchens }) {
   }
 
   const sub = data.subscription;
-  const tomorrowSlots = data.meal_slots.filter((s) => s.meal_date === data.tomorrow_date);
+  const activeMealDate =
+    data.meal_slots.some((s) => s.meal_date === data.tomorrow_date)
+      ? data.tomorrow_date
+      : (data.next_modifiable_date || data.meal_slots[0]?.meal_date);
+  const tomorrowSlots = data.meal_slots.filter((s) => s.meal_date === activeMealDate);
   const firstLunch = tomorrowSlots.find((s) => s.meal_type === 'lunch') || tomorrowSlots[0];
+  const showingNextDay = activeMealDate && activeMealDate !== data.tomorrow_date;
 
   return (
     <div className="space-y-4">
@@ -141,13 +159,15 @@ export default function MyMealPass({ onBrowseKitchens }) {
         </div>
       </Card>
 
-      {firstLunch && <HandoverCode code={firstLunch.handover_code} />}
+      {firstLunch && <DigitalPassCard user={data.user} sub={sub} handoverCode={firstLunch.handover_code} />}
 
-      {/* Tomorrow's Meals */}
+      {/* Tomorrow's Meals (or next modifiable day after 9 PM IST cut-off) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Tomorrow’s meals ({shortDate(data.tomorrow_date)})</h2>
-          <Badge tone="amber">Cut-off: 9:00 PM IST</Badge>
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <h2 className="text-sm font-bold text-slate-900">
+            {showingNextDay ? `Next upcoming meals (${shortDate(activeMealDate)})` : `Tomorrow’s meals (${shortDate(activeMealDate)})`}
+          </h2>
+          <Badge tone="amber">{showingNextDay ? 'Past 9 PM IST cut-off for tomorrow' : 'Cut-off: 9:00 PM IST'}</Badge>
         </div>
         {tomorrowSlots.map((slot) => (
           <Card key={slot.id} className="space-y-2.5">
@@ -167,6 +187,22 @@ export default function MyMealPass({ onBrowseKitchens }) {
               <Badge tone={slot.state === 'confirmed' ? 'green' : slot.state === 'skipped' ? 'orange' : slot.state === 'paused' ? 'amber' : 'slate'}>
                 {slot.state}
               </Badge>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {['Less spicy', 'No onions', 'Extra sambar', 'No cutlery'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => saveNote(slot.id, slot.note_to_kitchen === preset ? '' : preset)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    slot.note_to_kitchen === preset
+                      ? 'border-brand bg-brand-soft text-brand-dark'
+                      : 'border-stone-200 bg-white text-slate-600 hover:border-brand'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
             </div>
             <div className="flex gap-2">
               <Button

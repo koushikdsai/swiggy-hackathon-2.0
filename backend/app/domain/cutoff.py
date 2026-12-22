@@ -21,6 +21,12 @@ def tomorrow_ist() -> date:
     return today_ist() + timedelta(days=1)
 
 
+def next_modifiable_date(at: datetime | None = None) -> date:
+    """Tomorrow if before 9:00 PM IST cut-off; day after tomorrow once cut-off passes."""
+    tmr = tomorrow_ist()
+    return (tmr + timedelta(days=1)) if is_meal_locked(tmr, at=at) else tmr
+
+
 def cutoff_for_meal(meal_date: date, cutoff_hour: int | None = None) -> datetime:
     """Return 21:00 IST on (meal_date - 1 day)."""
     hour = get_settings().cutoff_hour_ist if cutoff_hour is None else cutoff_hour

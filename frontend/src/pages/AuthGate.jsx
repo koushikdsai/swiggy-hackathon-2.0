@@ -4,6 +4,7 @@ import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import { apiRequest, setStoredToken } from '../lib/api';
+import { HERO_BANNER_URL } from '../lib/media';
 
 const DEMO_ROLES = [
   { role: 'student', label: 'Student', sub: 'Aarav Sharma', icon: GraduationCap },
@@ -75,14 +76,27 @@ export default function AuthGate({ onAuthenticated }) {
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-4 py-6">
-      <Card className="space-y-2 border-brand/30 bg-gradient-to-br from-brand-soft to-white">
-        <Badge tone="orange">Swiggy Food for Thought 2.0 · Concept</Badge>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Campus Meal Pass</h1>
-        <p className="text-sm text-slate-600">
-          Hostel mess food is too rigid, daily ordering is too costly. Build a flexible meal pass with skip credits and live kitchen forecasting.
-        </p>
-      </Card>
+    <div className="mx-auto max-w-4xl space-y-4 py-4">
+      {/* Real Editorial Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-stone-200 bg-stone-900 shadow-lg">
+        <img
+          src={HERO_BANNER_URL}
+          alt="Fresh Indian student tiffin boxes"
+          className="h-56 w-full object-cover object-center opacity-80 sm:h-64"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-900/65 to-transparent" />
+        <div className="absolute inset-0 flex flex-col justify-center p-6 sm:max-w-lg sm:p-8">
+          <Badge tone="orange" className="w-fit">Swiggy Food for Thought 2.0 · Concept</Badge>
+          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Campus Meal Pass
+          </h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-stone-200 sm:text-sm">
+            Homestyle cloud-kitchen subscriptions built for college life — skip before 9 PM IST for exact credit back, pause during exams, and help kitchens waste less food.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
 
       <Card className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">One-click demo login</h2>
@@ -153,6 +167,7 @@ export default function AuthGate({ onAuthenticated }) {
 
         {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       </Card>
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import { apiRequest } from '../lib/api';
 import { formatPaise } from '../lib/format';
+import { getKitchenPhoto } from '../lib/media';
 
 const DROP_POINTS = ['Hostel Block A', 'Hostel Block B', 'Main Gate', 'Off-campus PG (Kollam Road)'];
 
@@ -91,26 +92,32 @@ export default function KitchenDetail({ kitchenId, user, onBack, onSubscribed })
       </button>
 
       {/* Kitchen Header */}
-      <Card className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-extrabold text-slate-900">{kitchen.name}</h1>
-            <p className="text-xs text-slate-600">{kitchen.tagline} · {kitchen.area}</p>
+      <Card className="overflow-hidden p-0">
+        <div className="relative h-48 w-full bg-stone-100">
+          <img src={getKitchenPhoto(kitchen.id)} alt={kitchen.name} className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+          <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-end justify-between gap-2 text-white">
+            <div>
+              <h1 className="text-xl font-extrabold">{kitchen.name}</h1>
+              <p className="text-xs text-stone-200">{kitchen.tagline} · {kitchen.area}</p>
+            </div>
+            <Badge tone={kitchen.is_pure_veg ? 'green' : 'amber'}>
+              {kitchen.is_pure_veg ? 'Pure Veg' : 'Veg + Non-veg'}
+            </Badge>
           </div>
-          <Badge tone={kitchen.is_pure_veg ? 'green' : 'amber'}>
-            {kitchen.is_pure_veg ? 'Pure Veg' : 'Veg + Non-veg'}
-          </Badge>
         </div>
-        <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
-            <Star className="h-3.5 w-3.5 fill-brand text-brand" /> {kitchen.avg_rating} ({kitchen.total_ratings})
-          </span>
-          <span className="inline-flex items-center gap-1 text-emerald-700">
-            <ShieldCheck className="h-3.5 w-3.5" /> {kitchen.hygiene_rating}
-          </span>
-          <span>FSSAI: {kitchen.fssai_number}</span>
+        <div className="space-y-1.5 p-4">
+          <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
+              <Star className="h-3.5 w-3.5 fill-brand text-brand" /> {kitchen.avg_rating} ({kitchen.total_ratings})
+            </span>
+            <span className="inline-flex items-center gap-1 text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" /> {kitchen.hygiene_rating}
+            </span>
+            <span>FSSAI: {kitchen.fssai_number}</span>
+          </div>
+          <p className="text-xs text-slate-500">{profile.hygiene_notes}</p>
         </div>
-        <p className="text-xs text-slate-500">{profile.hygiene_notes}</p>
       </Card>
 
       {/* Plan Builder & Checkout */}

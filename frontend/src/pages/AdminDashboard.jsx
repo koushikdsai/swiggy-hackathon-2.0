@@ -12,17 +12,20 @@ export default function AdminDashboard({ onResetDemo }) {
   const [queues, setQueues] = useState({ kitchens: [], student_verifications: [], complaints: [] });
   const [metrics, setMetrics] = useState(null);
   const [sys, setSys] = useState({ databases: [] });
+  const [integrations, setIntegrations] = useState([]);
   const [msg, setMsg] = useState('');
 
   const load = async () => {
-    const [qRes, mRes, sRes] = await Promise.all([
+    const [qRes, mRes, sRes, iRes] = await Promise.all([
       apiRequest('/admin/queues'),
       apiRequest('/admin/metrics'),
-      apiRequest('/admin/system-status')
+      apiRequest('/admin/system-status'),
+      apiRequest('/admin/integrations')
     ]);
     setQueues(qRes);
     setMetrics(mRes);
     setSys(sRes);
+    setIntegrations(iRes.integrations || []);
   };
 
   useEffect(() => {
@@ -206,6 +209,28 @@ export default function AdminDashboard({ onResetDemo }) {
           </div>
         </Card>
       </div>
+
+      {/* Optional API Keys & External Integrations */}
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900">API Keys &amp; External Integrations (.env slots)</h2>
+          <Badge tone="slate">Secrets never exposed in API/UI</Badge>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {integrations.map((it) => (
+            <div key={it.key} className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs">
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-bold text-slate-900">{it.service}</span>
+                <Badge tone={it.configured ? 'green' : 'amber'}>
+                  {it.configured ? it.mode : 'mock'}
+                </Badge>
+              </div>
+              <p className="mt-1 font-mono text-[10px] text-slate-500">{it.key}</p>
+              <p className="mt-1 text-[11px] text-slate-600">{it.purpose}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <McpActivityPanel />
     </div>

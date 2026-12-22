@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db.health import check_all_databases
 from app.db.models import (
     Complaint,
@@ -235,6 +236,22 @@ def get_admin_metrics(user: User = Depends(require_role("admin")), db: Session =
 @router.get("/system-status")
 def get_system_status(user: User = Depends(require_role("admin"))):
     return check_all_databases()
+
+
+@router.get("/integrations")
+def get_integrations_status(user: User = Depends(require_role("admin"))):
+    """Report which optional API keys are configured (boolean only — never leaks secret values)."""
+    s = get_settings()
+    items = [
+        {"key": "SWIGGY_MCP_BEARER_TOKEN", "service": "Swiggy Food MCP (OAuth 2.1)", "configured": bool(s.swiggy_mcp_bearer_token), "mode": "live" if (s.swiggy_mcp_bearer_token and not s.demo_mode and s.mcp_allow_real_orders) else "simulated", "purpose": "Locked-meal ordering via mcp.swiggy.com/food"},
+        {"key": "RAZORPAY_KEY_ID", "service": "Razorpay Test Payments", "configured": bool(s.razorpay_key_id and s.razorpay_key_secret), "mode": "sandbox" if (s.razorpay_key_id and s.razorpay_key_secret) else "simulated", "purpose": "UPI / wallet sandbox checkout"},
+        {"key": "MSG91_AUTH_KEY / TWILIO_ACCOUNT_SID", "service": "SMS OTP Delivery", "configured": bool(s.msg91_auth_key or s.twilio_account_sid), "mode": "live" if (s.msg91_auth_key or s.twilio_account_sid) else "dev_otp", "purpose": "Phone login OTP verification"},
+        {"key": "RESEND_API_KEY", "service": "College Email OTP", "configured": bool(s.resend_api_key), "mode": "live" if s.resend_api_key else "dev_otp", "purpose": "Instant .edu / .ac.in verification emails"},
+        {"key": "GOOGLE_MAPS_API_KEY", "service": "Google Maps & Geocoding", "configured": bool(s.google_maps_api_key), "mode": "live" if s.google_maps_api_key else "haversine_fallback", "purpose": "Off-campus PG drop pin & ETA routing"},
+        {"key": "CLOUDINARY_CLOUD_NAME", "service": "Cloudinary Media Storage", "configured": bool(s.cloudinary_cloud_name), "mode": "live" if s.cloudinary_cloud_name else "local_assets", "purpose": "Kitchen hygiene photos & encrypted ID cards"},
+        {"key": "GEMINI_API_KEY / OPENAI_API_KEY", "service": "AI Meal Assistant (Optional)", "configured": bool(s.gemini_api_key or s.openai_api_key), "mode": "live" if (s.gemini_api_key or s.openai_api_key) else "local_fastembed", "purpose": "Optional natural-language nutrition summaries"},
+    ]
+    return {"integrations": items}
 
 
 @router.post("/reset-demo")

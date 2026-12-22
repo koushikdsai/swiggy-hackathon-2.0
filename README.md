@@ -107,7 +107,13 @@ Memory limits in `docker-compose.yml` cap Elasticsearch (`768m`, `-Xmx384m`) and
 - A manual workflow `.github/workflows/pages.yml` builds the React frontend with `VITE_DEMO_STATIC=true` (browser-local `demoApi.js` mirroring pricing, skip credits, idempotency, forecast sync, delivery handover, admin queues, and 8-step Swiggy MCP simulation).
 - Because it uses `workflow_dispatch`, it will **never** publish automatically. Once approved, make the repo public (or use a plan supporting Pages), enable **Settings → Pages → Source: GitHub Actions**, and run **Actions → Deploy Static Demo to GitHub Pages (Manual)**.
 
-### Running Tests
+## Recent App Polish & Student Specials
+- **Generated Local Food Photography** (`frontend/public/images/`): 6 editorial images (`hero-campus-banner.jpg`, `kitchen-annapurna.jpg`, `kitchen-dakshin.jpg`, `kitchen-rasoi.jpg`, `kitchen-millet.jpg`, `kitchen-malabar.jpg`) bundled cleanly for offline, local, Codespaces, and GitHub Pages subpath builds.
+- **Student Specials:** Monthly **Student Savings Estimator** (vs. daily ordering), **Exam-Light / High-Protein / 8 AM Lab** quick filters, **Zero-Waste Streak** info, copyable **Refer a Wingmate** invite code (`CAMPUS-...10`), dark **Digital Campus Pass** card with Pass ID + inline SVG QR + 4-digit handover PIN, and **Kitchen Meal Notes** (`Less spicy`, `No onions`, `Extra sambar`, `No cutlery`) echoed into the MCP `noteToRestaurant` parameter.
+- **API Key Integration Slots:** Documented blank placeholders in [`.env.example`](./.env.example) (Swiggy MCP OAuth, Razorpay test, MSG91/Twilio SMS, Resend email, Google Maps, Cloudinary, Gemini/OpenAI) surfaced safely as `configured` / `mock` booleans in **Admin → API Keys & External Integrations** (never exposing secrets).
+- **Mobile Bottom Nav Bar** for phone-width browsing and demo video recording.
+
+## Running Tests
 ```bash
 cd backend
 pytest -q

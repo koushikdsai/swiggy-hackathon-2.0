@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     swiggy_mcp_bearer_token: str = ""
     mcp_allow_real_orders: bool = False
 
+    # Optional external API key slots (NEVER commit real secrets; mock active when empty)
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    sms_provider: str = "mock"
+    msg91_auth_key: str = ""
+    twilio_account_sid: str = ""
+    email_provider: str = "mock"
+    resend_api_key: str = ""
+    google_maps_api_key: str = ""
+    cloudinary_cloud_name: str = ""
+    openai_api_key: str = ""
+    gemini_api_key: str = ""
+
     # Outbox worker
     outbox_poll_interval_seconds: float = 1.0
 

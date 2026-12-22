@@ -4,7 +4,9 @@ import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import KitchenCard from '../components/KitchenCard';
+import StudentSpecials from '../components/StudentSpecials';
 import { apiRequest } from '../lib/api';
+import { getKitchenPhoto, HERO_BANNER_URL } from '../lib/media';
 
 export default function StudentHome({ user, onUserUpdate, onSelectKitchen }) {
   const [query, setQuery] = useState('');
@@ -99,6 +101,19 @@ export default function StudentHome({ user, onUserUpdate, onSelectKitchen }) {
 
   return (
     <div className="space-y-4">
+      {/* Compact Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-stone-200 bg-stone-900 shadow-sm">
+        <img src={HERO_BANNER_URL} alt="Campus tiffin boxes" className="h-32 w-full object-cover opacity-75 sm:h-40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-900/60 to-transparent" />
+        <div className="absolute inset-0 flex flex-col justify-center px-5">
+          <Badge tone="orange" className="w-fit text-[10px]">Amrita Campus · Early Preview</Badge>
+          <h1 className="mt-1 text-lg font-extrabold text-white sm:text-2xl">
+            Good food on a student budget
+          </h1>
+          <p className="text-xs text-stone-200">Verified kitchens · Skip before 9 PM IST · Instant exact-price credits</p>
+        </div>
+      </div>
+
       {/* Student Verification Banner */}
       {user.is_student_verified ? (
         <Card className="flex items-center justify-between gap-2 border-emerald-200 bg-emerald-50">
@@ -208,6 +223,15 @@ export default function StudentHome({ user, onUserUpdate, onSelectKitchen }) {
         {fallbackMsg && <p className="text-[11px] text-amber-800">{fallbackMsg}</p>}
       </Card>
 
+      {/* Student Specials: Savings Estimator, Exam-Light Quick Picks, Referral */}
+      <StudentSpecials
+        user={user}
+        onQuickFilter={(term) => {
+          setRecQuery(term === 'light' ? 'something light and South Indian' : term === 'millet' ? 'high protein millet paneer' : 'steamed idli breakfast');
+          loadRecs(term === 'light' ? 'something light and South Indian' : term === 'millet' ? 'high protein millet paneer' : 'steamed idli breakfast');
+        }}
+      />
+
       {/* Verified Kitchens Grid */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -248,15 +272,22 @@ export default function StudentHome({ user, onUserUpdate, onSelectKitchen }) {
               key={dish.id}
               type="button"
               onClick={() => onSelectKitchen(dish.kitchen_id)}
-              className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-left transition hover:border-brand"
+              className="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2 text-left transition hover:border-brand"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-bold text-slate-900">{dish.name}</span>
-                <Badge tone={dish.is_nonveg ? 'red' : 'green'} className="px-1.5 py-0 text-[10px]">
-                  {dish.is_nonveg ? 'NV' : 'V'}
-                </Badge>
+              <img
+                src={getKitchenPhoto(dish.kitchen_id)}
+                alt={dish.name}
+                className="h-12 w-12 shrink-0 rounded-lg object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-xs font-bold text-slate-900">{dish.name}</span>
+                  <Badge tone={dish.is_nonveg ? 'red' : 'green'} className="px-1.5 py-0 text-[10px]">
+                    {dish.is_nonveg ? 'NV' : 'V'}
+                  </Badge>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-slate-600">{dish.kitchen_name} · {dish.day} {dish.meal_type}</p>
               </div>
-              <p className="mt-1 text-[11px] text-slate-600">{dish.kitchen_name} · {dish.day} {dish.meal_type}</p>
             </button>
           ))}
         </div>

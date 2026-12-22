@@ -56,9 +56,10 @@ def test_double_skip_never_double_credits_and_undo_restores_exact_paid():
     assert co.status_code == 200
     assert co.json()["total_plan_value_paise"] == 205200
 
-    # Pick tomorrow's lunch slot
+    # Pick next modifiable lunch slot (tomorrow before 9 PM IST, day-after-tomorrow past 9 PM IST)
     mp = client.get("/api/student/pass", headers=headers).json()
-    lunch_slot = next(s for s in mp["meal_slots"] if s["meal_type"] == "lunch" and s["meal_date"] == mp["tomorrow_date"])
+    target_date = mp["next_modifiable_date"]
+    lunch_slot = next(s for s in mp["meal_slots"] if s["meal_type"] == "lunch" and s["meal_date"] == target_date)
     assert lunch_slot["paid_price_paise"] == 6840
     assert lunch_slot["list_price_paise"] == 8000
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import Kitchen, McpActivityLog, MealSlot, User
 from app.db.postgres import get_db
+from app.db.redis_store import redis_store
 from app.domain.auth import get_current_user
 from app.mcp.base import LockedMealOrderContext
 from app.mcp.mock_provider import MockProvider
@@ -66,6 +67,7 @@ async def run_mcp_order_flow(
 
     if slot:
         kitchen = db.get(Kitchen, slot.kitchen_id)
+        saved_note = redis_store.get(f"meal_note:{slot.id}") or "Campus Meal Pass batched lunch"
         ctx = LockedMealOrderContext(
             meal_slot_id=slot.id,
             kitchen_id=slot.kitchen_id,
@@ -74,6 +76,7 @@ async def run_mcp_order_flow(
             is_nonveg=slot.is_nonveg,
             drop_point=slot.drop_point,
             paid_price_paise=slot.paid_price_paise,
+            note_to_restaurant=saved_note,
             user_confirmed=body.user_confirmed,
         )
     else:

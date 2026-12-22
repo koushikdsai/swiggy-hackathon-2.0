@@ -31,6 +31,7 @@ from app.domain.cutoff import (
     compute_pause_extension,
     cutoff_for_meal,
     is_meal_locked,
+    next_modifiable_date,
     tomorrow_ist,
 )
 from app.domain.pricing import DURATIONS, MEAL_SLOTS_DEFAULT, quote_plan
@@ -69,6 +70,10 @@ class ComplaintRequest(BaseModel):
     kitchen_id: str | None = None
     category: str = "Quality"
     description: str
+
+
+class MealNoteRequest(BaseModel):
+    note: str = ""
 
 
 @router.get("/kitchens")
@@ -191,7 +196,7 @@ async def checkout_subscription(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    start = date.fromisoformat(body.start_date) if body.start_date else tomorrow_ist()
+    start = date.fromisoformat(body.start_date) if body.start_date else next_modifiable_date()
     end = start + timedelta(days=q.days - 1)
     credits_applied = min(user.credit_balance_paise, q.total_paid_paise) if body.use_credits else 0
     payable_paise = q.total_paid_paise - credits_applied
@@ -334,6 +339,7 @@ def get_my_meal_pass(user: User = Depends(get_current_user), db: Session = Depen
                 "rating": s.rating,
                 "rating_comment": s.rating_comment,
                 "mcp_order_id": s.mcp_order_id,
+                "note_to_kitchen": redis_store.get(f"meal_note:{s.id}") or "",
                 "cutoff_ist": cutoff_dt.isoformat(),
                 "is_locked": is_meal_locked(s.meal_date) or s.state in {"locked", "delivered"},
                 "can_modify": can_modify_meal(s.meal_date, s.state) and active_sub.status == "active",
@@ -386,6 +392,7 @@ def get_my_meal_pass(user: User = Depends(get_current_user), db: Session = Depen
             else None
         ),
         "tomorrow_date": tomorrow_ist().isoformat(),
+        "next_modifiable_date": next_modifiable_date().isoformat(),
         "meal_slots": slots_out,
         "credit_ledger": [
             {
@@ -667,6 +674,19 @@ def rate_meal(slot_id: str, body: RatingRequest, user: User = Depends(get_curren
     db.commit()
     process_pending_outbox(db)
     return {"meal_slot_id": slot.id, "rating": slot.rating, "comment": slot.rating_comment}
+
+
+@router.post("/meals/{slot_id}/note")
+def save_meal_note(slot_id: str, body: MealNoteRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    slot = db.get(MealSlot, slot_id)
+    if not slot or slot.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Meal slot not found")
+    clean = body.note.strip()[:120]
+    if clean:
+        redis_store.set_ex(f"meal_note:{slot.id}", clean, 86400 * 14)
+    else:
+        redis_store.delete(f"meal_note:{slot.id}")
+    return {"meal_slot_id": slot.id, "note_to_kitchen": clean}
 
 
 @router.post("/complaints")

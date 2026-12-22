@@ -339,7 +339,7 @@ export async function demoRequest(path, options = {}) {
   }
 
   if (pathname === '/student/pass') {
-    return { user: db.users.student, subscription: db.subscription, tomorrow_date: isoOffset(1), meal_slots: db.mealSlots, credit_ledger: db.creditLedger, complaints: db.complaints };
+    return { user: db.users.student, subscription: db.subscription, tomorrow_date: isoOffset(1), next_modifiable_date: isoOffset(1), meal_slots: db.mealSlots, credit_ledger: db.creditLedger, complaints: db.complaints };
   }
 
   const skipMatch = pathname.match(/^\/student\/meals\/([^/]+)\/skip$/);
@@ -402,6 +402,13 @@ export async function demoRequest(path, options = {}) {
     saveDb(db);
     return { status: 'open' };
   }
+  const noteMatch = pathname.match(/^\/student\/meals\/([^/]+)\/note$/);
+  if (noteMatch) {
+    const slot = db.mealSlots.find((s) => s.id === noteMatch[1]);
+    if (slot) slot.note_to_kitchen = (body.note || '').trim().slice(0, 120);
+    saveDb(db);
+    return { meal_slot_id: noteMatch[1], note_to_kitchen: slot?.note_to_kitchen || '' };
+  }
 
   if (pathname === '/kitchen/mine') return { kitchens: db.kitchens };
   const fcMatch = pathname.match(/^\/kitchen\/([^/]+)\/forecast(\/rebuild)?$/);
@@ -462,6 +469,19 @@ export async function demoRequest(path, options = {}) {
 
   if (pathname === '/admin/queues') return { kitchens: db.kitchens, student_verifications: db.verifications, complaints: db.complaints };
   if (pathname === '/admin/system-status') return demoRequest('/health');
+  if (pathname === '/admin/integrations') {
+    return {
+      integrations: [
+        { key: 'SWIGGY_MCP_BEARER_TOKEN', service: 'Swiggy Food MCP (OAuth 2.1)', configured: false, mode: 'simulated', purpose: 'Locked-meal ordering via mcp.swiggy.com/food' },
+        { key: 'RAZORPAY_KEY_ID', service: 'Razorpay Test Payments', configured: false, mode: 'simulated', purpose: 'UPI / wallet sandbox checkout' },
+        { key: 'MSG91_AUTH_KEY / TWILIO_ACCOUNT_SID', service: 'SMS OTP Delivery', configured: false, mode: 'dev_otp', purpose: 'Phone login OTP verification' },
+        { key: 'RESEND_API_KEY', service: 'College Email OTP', configured: false, mode: 'dev_otp', purpose: 'Instant .edu / .ac.in verification emails' },
+        { key: 'GOOGLE_MAPS_API_KEY', service: 'Google Maps & Geocoding', configured: false, mode: 'haversine_fallback', purpose: 'Off-campus PG drop pin & ETA routing' },
+        { key: 'CLOUDINARY_CLOUD_NAME', service: 'Cloudinary Media Storage', configured: false, mode: 'local_assets', purpose: 'Kitchen hygiene photos & ID cards' },
+        { key: 'GEMINI_API_KEY / OPENAI_API_KEY', service: 'AI Meal Assistant (Optional)', configured: false, mode: 'local_fastembed', purpose: 'Natural-language nutrition summaries' }
+      ]
+    };
+  }
   if (pathname === '/admin/metrics') {
     return {
       is_sample_data: true,
