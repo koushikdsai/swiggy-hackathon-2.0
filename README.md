@@ -1,77 +1,124 @@
-# Campus Meal Pass — Swiggy Concept Prototype
+# Campus Meal Pass
 
-A zero-dependency, interactive single-file concept prototype illustrating a flexible campus tiffin & meal pass experience. It pairs a mobile **Student app** flow with a live-synced **Kitchen view** partner console.
+> **Concept Disclaimer:** This is a hackathon concept prototype for **Swiggy Food for Thought 2.0** (*"What should Swiggy build next for India's college students?"*). It is **not** an official Swiggy product. All prices, menus, payments, bank fields, OTPs, and ~140 subscriber figures are sample demo data. **Keep this repository private and do not deploy it publicly without Swiggy's approval.**
 
-> **Concept disclaimer:** All prices, menus, rider details, QR codes, and kitchen counts are sample demo data stored locally in the browser (`localStorage`). No real backend, OTP SMS, or payment processing is connected.
+Campus Meal Pass sits between a rigid hostel mess and costly daily food ordering: students get flexible subscriptions (confirm, skip before **9:00 PM IST**, pause with automatic end-date extension, credits equal to exact paid price), verified cloud kitchens get live next-day demand forecasting with `ceil(count × 1.05)` prep suggestions, and Swiggy batches drops to campus points.
 
-## Quick Start
+---
 
-1. **Open the prototype:** Double-click [`index.html`](./index.html) in any modern browser (Chrome, Edge, Safari, Firefox). No build step or server is required.
-2. **Run automated checks:**
-   ```bash
-   node verify_app.js
-   ```
+## Architecture
 
-## Features
+```mermaid
+flowchart LR
+  FE["React + Vite + Tailwind + Recharts"] -->|REST + WebSocket| API["FastAPI Backend"]
+  API -->|Source of Truth + Outbox Tx| PG["PostgreSQL"]
+  PG --> WORKER["Outbox Worker"]
+  WORKER --> MONGO["MongoDB (profiles, menus, reviews)"]
+  WORKER --> REDIS["Redis (OTP, locks, forecast cache, pub/sub)"]
+  WORKER --> ES["Elasticsearch (search, geo-distance)"]
+  WORKER --> CASS["Cassandra (meal & delivery event history)"]
+  WORKER --> QDRANT["Qdrant + FastEmbed (semantic dish recs)"]
+  API --> MCP["OrderProvider: MockProvider / SwiggyMcpProvider"]
+  MCP -.->|OAuth 2.1 + explicit confirm| SWIGGY["https://mcp.swiggy.com/food"]
+```
 
-### Student App (Mobile Frame)
-- **Onboarding & Verification:** Indian mobile number validation (`+91`, starts with `6–9`), 4-digit OTP flow with auto-advance, backspace navigation, 4-digit paste support, and `Enter`-key submit across every step.
-- **Student Discount Verification:** Validates `.edu`, `.edu.in`, and `.ac.in` campus emails to unlock an extra **10% student discount** (or skip for regular pricing).
-- **Plan Builder:**
-  - Duration: **1 week** (`0% off`), **15 days** (`5% off`), **1 month** (`10% off`)
-  - Daily meals: toggle **Breakfast** (`₹50`), **Lunch** (`₹80`), **Dinner** (`₹80`) (at least 1 required)
-  - Diet: **Veg** or **Non-veg** (`+₹20` per meal)
-  - Delivery point: **Hostel Block A**, **Hostel Block B**, or **Main gate**
-  - Collapsible **Weekly lunch menu** preview that adapts automatically to Veg / Non-veg
-- **My Meal Pass:**
-  - Deterministic **Pass ID** (`CMP-2026-XXXX`), Pickup PIN, and toggleable demo **QR pass** (inline SVG)
-  - **Tomorrow's lunch** controls: **Confirm** / **Skip (cut-off 9 PM)** with instant meal credits and real-time kitchen sync
-  - **Pause / Resume** meal pass toggle
-  - **5-star meal rating** synced straight to the Kitchen view
-  - Expandable **Meal credit ledger** & **Weekly lunch menu**
+### Consistency & Graceful Degradation
+- Every money, subscription, or meal-state write commits **atomically** with an `outbox` row inside one PostgreSQL transaction.
+- `app/workers/outbox_worker.py` reads pending outbox rows idempotently and updates MongoDB, Redis, Elasticsearch, Cassandra, and Qdrant, then publishes live forecast updates over WebSocket.
+- Redis forecast counters are always rebuildable from PostgreSQL (`POST /api/kitchen/{id}/forecast/rebuild`).
+- If MongoDB, Redis, Elasticsearch, Cassandra, or Qdrant is offline, the core flow (subscribe, skip, credit ledger, forecast) continues via explicit fallback adapters shown in `/health`, the UI banner, and **Admin → System Status**.
 
-### Kitchen View (Annapurna Campus Kitchen)
-- **Live Demand Forecast:** Confirmed vs. skipped lunches, Veg / Non-veg split bar, and dynamic **Suggested lunch prep** (`ceil(confirmed × 1.05)`).
-- **Meal-Time Breakdown:** Bar chart cards for Breakfast (`88`), Lunch (live-synced), and Dinner (`120`).
-- **Delivery Batches by Location:** Total, **Veg**, and **Non-veg** crate counts per drop point (`Hostel Block A`, `Hostel Block B`, `Main gate`), highlighting the student's selected hostel.
-- **Live Student Sync Activity:** Streams real-time actions from the Student app tab, paired with an **Updated** indicator badge on the Kitchen tab when viewed from the Student app.
-- **Latest Student Rating & Export CSV:** Shows the latest meal rating and exports tomorrow's dispatch summary as `campus-kitchen-dispatch.csv`.
+---
 
-### General Polish
-- **Light & Dark Themes** with WCAG AA contrast and `tabular-nums` alignment
-- **Local Persistence** via `localStorage` (`campus_meal_pass_v1`), cleared cleanly by **Reset**
-- **Keyboard & Accessibility** support (`aria-pressed`, `role="switch"`, `aria-checked`, `aria-live`, `prefers-reduced-motion`)
-- **Offline-safe:** Inline SVG icon/favicon and deterministic QR matrix (Google Fonts `Inter` degrades gracefully to system UI fonts offline)
-
-## Pricing Formula
-
-1. `dailyRate = sum(selected meal base prices) + (nonveg ? selectedMealCount × ₹20 : 0)`
-2. `grossTotal = dailyRate × days`
-3. `afterDuration = grossTotal - round(grossTotal × durationDiscountRate)`
-4. `finalTotal = afterDuration - (isStudentVerified ? round(afterDuration × 0.10) : 0)`
-
-| Scenario (Lunch + Dinner) | Gross | After Discounts |
-| --- | ---: | ---: |
-| 1 week · Veg · Verified | ₹1,120 | **₹1,008** |
-| 15 days · Veg · Unverified | ₹2,400 | **₹2,280** |
-| 15 days · Veg · Verified | ₹2,400 | **₹2,052** |
-| 1 month · Veg · Verified | ₹4,800 | **₹3,888** |
-| 1 month · Non-veg · Verified | ₹6,000 | **₹4,860** |
-
-## Baseline Kitchen Data
-
-| Location | Total | Veg | Non-veg | Dispatch |
-| --- | ---: | ---: | ---: | --- |
-| Hostel Block A | 48 | 32 | 16 | 12:15 PM · Ravi Kumar |
-| Hostel Block B | 52 | 35 | 17 | 12:25 PM · Suresh M. |
-| Main gate | 42 | 29 | 13 | 12:35 PM · Vikram R. |
-| **Total Confirmed** | **142** | **96** | **46** | **Prep: 150** (incl. 5% buffer) |
-
-## Project Structure
+## Folder Structure
 
 ```text
 campus-meal-pass/
-├── index.html       # Standalone single-file prototype (HTML, CSS, JS)
-├── verify_app.js    # Zero-dependency Node.js assertion suite (14 test groups)
-└── README.md        # Documentation and pricing/baseline reference
+├── docker-compose.yml              # All 6 DBs (low-mem ES & Cassandra) + backend + worker + frontend
+├── .env.example
+├── infra/
+│   ├── postgres/schema.sql         # Canonical PostgreSQL DDL (BIGINT paise, UNIQUE constraints, outbox)
+│   ├── cassandra/schema.cql        # Partitioned event history tables
+│   └── mongo/init.js               # Collections & indexes
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt            # Full Docker stack deps (all 6 DB clients + fastembed)
+│   ├── requirements-local.txt      # Lightweight local dev deps (FastAPI + SQLAlchemy + pytest)
+│   ├── app/
+│   │   ├── config.py               # Feature flags (ENABLE_ANNUAL_PLAN=false, MCP_PROVIDER=mock)
+│   │   ├── main.py                 # FastAPI app, CORS, /health, /ws/forecast/{kitchen_id}
+│   │   ├── db/                     # postgres, models, mongo, redis, elastic, cassandra, qdrant, health
+│   │   ├── domain/                 # pricing (paise), cutoff (9 PM IST), auth (OTP), forecasting
+│   │   ├── mcp/                    # OrderProvider ABC, MockProvider, SwiggyMcpProvider
+│   │   ├── workers/outbox_worker.py
+│   │   ├── services/seed.py        # 4 verified + 1 pending kitchen, ~140 sample subscribers
+│   │   └── routers/                # auth, student, kitchen, delivery, admin, mcp
+│   └── tests/                      # test_pricing, test_cutoff, test_idempotency, test_api_flow
+└── frontend/
+    ├── Dockerfile & nginx.conf
+    ├── package.json, vite.config.js, tailwind.config.js
+    └── src/
+        ├── App.jsx
+        ├── lib/                    # api.js, format.js, ws.js
+        ├── components/             # Badge, Button, Card, NavTabs, FallbackBanner, KitchenCard, HandoverCode, McpActivityPanel
+        └── pages/                  # AuthGate, StudentHome, KitchenDetail, MyMealPass, KitchenDashboard, DeliveryDashboard, AdminDashboard
 ```
+
+---
+
+## Running the Project
+
+### Option A: One-Command Docker Compose (Full 6-DB Stack)
+```bash
+cp .env.example .env
+docker compose up --build
+```
+- Frontend: `http://localhost:5173`
+- Backend API & docs: `http://localhost:8000/docs`
+- Health probe: `http://localhost:8000/health`
+
+Memory limits in `docker-compose.yml` cap Elasticsearch (`768m`, `-Xmx384m`) and Cassandra (`1024m`, `MAX_HEAP_SIZE=384M`) for smooth laptop runs.
+
+### Option B: Fast Local Dev (No Docker Required)
+1. **Backend:**
+   ```bash
+   cd backend
+   py -3.13 -m venv .venv
+   .venv\Scripts\activate      # or: source .venv/bin/activate
+   pip install -r requirements-local.txt
+   uvicorn app.main:app --reload --port 8000
+   ```
+   *(Uses local SQLite with identical SQLAlchemy models + explicit fallback adapters surfaced transparently in `/health` and Admin System Status.)*
+
+2. **Frontend (separate terminal):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open `http://localhost:5173` and use any **one-click demo login** (`Student`, `Kitchen Partner`, `Delivery Partner`, `Swiggy Admin`).
+
+### Running Tests
+```bash
+cd backend
+pytest -q
+```
+Covers integer-paise pricing, annual feature flag, 9:00 PM IST cut-off boundaries, pause end-date extension, `ceil(count × 1.05)` accuracy, double-skip idempotency, exact paid-price credits/reversals, MCP safety gate, verified-only kitchen filtering, and `/health`.
+
+---
+
+## Swiggy Food MCP Integration
+Implemented strictly against the official Swiggy Builders Club reference (`https://mcp.swiggy.com/builders/docs/`):
+- **Endpoint:** `POST https://mcp.swiggy.com/food` (Streamable HTTP, stateless JSON mode, OAuth 2.1 PKCE `Bearer` token, reads `result.structuredContent`).
+- **8-step locked-meal flow:** `get_addresses` → `search_menu` (`vegFilter: 1` for veg-only, `0` for mixed) → `update_food_cart` → `get_food_cart` → `apply_food_coupon` → `get_payment_options` → `place_food_order` → `track_food_order`.
+- **Safety rules:** `MockProvider` is default (`Simulated`). `SwiggyMcpProvider` blocks real orders whenever `DEMO_MODE=true`, `MCP_ALLOW_REAL_ORDERS=false`, or `user_confirmed=false`.
+
+---
+
+## 2-Minute Demo Video Walkthrough
+1. **0:00 — Problem:** Open login screen showing rigid mess vs. costly daily ordering.
+2. **0:20 — Verify & Build Plan:** One-click Student login → verify college email OTP → pick *Annapurna Campus Kitchen* → build 15-day Veg Lunch+Dinner pass (₹2,052, exact integer paise).
+3. **0:45 — Skip & Credit:** Open *My Meal Pass* → skip tomorrow's lunch → show exact paid price credited (`₹68.40`, never list `₹80`) + double-tap idempotency + append-only credit ledger.
+4. **1:15 — Live Kitchen Forecast:** Switch to *Kitchen* tab (or keep side-by-side) → live WebSocket forecast updates without refresh + Recharts breakdown + `ceil(count × 1.05)` prep count.
+5. **1:30 — MCP Activity Panel:** Trigger dry-run (safety gate pauses at `place_food_order`) then confirm 8-step simulated Swiggy Food MCP flow.
+6. **1:45 — Admin Metrics & System Status:** Switch to *Admin* → show 6-DB health cards, renewal/skip/on-time/waste/rating KPIs, approval queues, and Reset Demo.
