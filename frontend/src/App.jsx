@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Bike, ChefHat, GraduationCap, LogOut, RotateCcw, Shield } from 'lucide-react';
 import Badge from './components/Badge';
 import Button from './components/Button';
-import FallbackBanner from './components/FallbackBanner';
 import NavTabs from './components/NavTabs';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
 import AdminDashboard from './pages/AdminDashboard';
@@ -18,15 +17,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [studentTab, setStudentTab] = useState('home');
   const [selectedKitchenId, setSelectedKitchenId] = useState(null);
-  const [health, setHealth] = useState({ fallback_services: [], mcp_provider: 'mock' });
   const [toast, setToast] = useState('');
 
-  const loadHealth = () => {
-    apiRequest('/health').then(setHealth).catch(() => {});
-  };
-
   useEffect(() => {
-    loadHealth();
     const token = getStoredToken();
     if (!token) {
       setLoading(false);
@@ -70,7 +63,6 @@ export default function App() {
       setUser(res.user);
       setSelectedKitchenId(null);
       setStudentTab('home');
-      loadHealth();
       flash('Demo reset to fresh seeded state (~140 subscribers).');
     } catch (e) {
       flash(e.message);
@@ -123,7 +115,6 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
-        <FallbackBanner fallbackServices={health.fallback_services} />
         {toast && (
           <div className="mb-3 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white">
             {toast}
