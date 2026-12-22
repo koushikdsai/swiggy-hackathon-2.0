@@ -98,6 +98,15 @@ Memory limits in `docker-compose.yml` cap Elasticsearch (`768m`, `-Xmx384m`) and
    ```
    Open `http://localhost:5173` and use any **one-click demo login** (`Student`, `Kitchen Partner`, `Delivery Partner`, `Swiggy Admin`).
 
+### Option C: Access Directly via GitHub (Keeps Repo Private!)
+1. Open your private repo: `https://github.com/koushikdsai/swiggy-hackathon-2.0`
+2. Click **Code → Codespaces → Create codespace on main**.
+3. The included `.devcontainer/devcontainer.json` automatically installs Python 3.13 + Node 22 dependencies and starts both FastAPI (`:8000`) and React/Vite (`:5173`) on **private** forwarded ports (no public deployment).
+
+### Option D: Static Demo via GitHub Pages (Manual — Only After Swiggy Approval)
+- A manual workflow `.github/workflows/pages.yml` builds the React frontend with `VITE_DEMO_STATIC=true` (browser-local `demoApi.js` mirroring pricing, skip credits, idempotency, forecast sync, delivery handover, admin queues, and 8-step Swiggy MCP simulation).
+- Because it uses `workflow_dispatch`, it will **never** publish automatically. Once approved, make the repo public (or use a plan supporting Pages), enable **Settings → Pages → Source: GitHub Actions**, and run **Actions → Deploy Static Demo to GitHub Pages (Manual)**.
+
 ### Running Tests
 ```bash
 cd backend

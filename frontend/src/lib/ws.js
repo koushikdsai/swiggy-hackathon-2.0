@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
+import { subscribeDemoForecast } from './demoApi';
+
+const IS_STATIC_DEMO = import.meta.env.VITE_DEMO_STATIC === 'true';
 
 export function useForecastSocket(kitchenId, onUpdate) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     if (!kitchenId) return;
+
+    if (IS_STATIC_DEMO) {
+      setConnected(true);
+      return subscribeDemoForecast(kitchenId, onUpdate);
+    }
+
     let closed = false;
     let ws;
     let retryTimer;
